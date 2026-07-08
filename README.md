@@ -7,11 +7,13 @@ A lightweight and customizable desktop application for YouTube Music, built usin
 ## Features
 
 ### **System Tray Integration**
-- **Minimize to Tray**: The app minimizes to the system tray.
+- **Minimize to Tray**: Minimize the app window directly to the system tray (toggled via tray menu).
+- **Close to Tray**: Close the app window to the system tray instead of quitting the application (toggled via tray menu).
 - **Tray Menu**:
-  - Show/Hide the app.
+  - Show/Hide the main window or Mini Window.
   - Playback controls: Play/Pause, Next, and Previous track.
-  - Quit the application.
+  - Toggles for **Minimize to Tray** and **Close to Tray** settings.
+  - Quit the application (bypasses close-to-tray).
 
 ### **Media Controls**
 - **Taskbar Thumbnail Toolbar**:
@@ -76,9 +78,11 @@ To build the app for distribution:
 ## Usage
 
 - **Run the App**: Double-click the executable after building.
-- **Minimize to Tray**: Press the minimize button on the window.
+- **Minimize to Tray**: Click the minimize button on the window. (Can be disabled via the tray menu checkbox).
+- **Close to Tray**: Click the Close (×) button on the window. (Can be disabled via the tray menu checkbox).
 - **Tray Menu**:
   - **Show App**: Reopens the main app window.
+  - **Minimize to Tray / Close to Tray**: Toggle window hiding behaviors.
   - **Play/Pause, Next, Previous**: Controls playback.
   - **Quit**: Exits the app.
 
@@ -117,9 +121,9 @@ Contributions are welcome! Please:
 ---
 
 ## Screenshots
-![Window Screenshot](https://github.com/user-attachments/assets/aec1db22-7b3a-4d21-be01-572a5d07b7b0)
-![Window Thumbar Screenshot](https://github.com/user-attachments/assets/a15fb1f7-06fa-4e0f-9817-b4b6d50614e5)
-![System Tray Menu Screenshot](https://github.com/user-attachments/assets/d609439c-77c6-4d60-89a1-cc852e412738)
+![Window Screenshot](./screenshots/window_screenshot.png)
+![Window Thumbar Screenshot](./screenshots/window_thumbar_screenshot.png)
+![System Tray Menu Screenshot](./screenshots/system_tray_menu_screenshot.png)
 ![Visualizer Menu](https://github.com/user-attachments/assets/d4cb8953-e0b0-4ef5-b4f2-2f9e83457b16)
 <img width="340" height="259" alt="image" src="https://github.com/user-attachments/assets/0d55d104-237b-40a1-8a86-b54abfe28a80" />
 <img width="340" height="259" alt="image" src="https://github.com/user-attachments/assets/6cd80bea-56e3-4339-a252-2ad8c7b6eb6a" />
