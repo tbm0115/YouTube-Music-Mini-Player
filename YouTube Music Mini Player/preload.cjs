@@ -4,6 +4,7 @@ const { createAudioAnalyzer } = require(path.join(__dirname, 'audio-analyzer.cjs
 
 const BRIDGE_NAME = 'ytMusicMiniPlayerControls';
 const audioAnalyzer = createAudioAnalyzer();
+const { getMediaElement } = audioAnalyzer;
 const DEBUG_DIAGNOSTICS = process.env.YTMMP_DEBUG_DIAGNOSTICS === '1' || process.env.YTMMP_SELF_TEST === '1';
 const PLAY_PAUSE_BUTTON_SELECTORS = [
     '.play-pause-button',
@@ -83,10 +84,6 @@ function findAndClickButton(selectors, label) {
 
     console.error(`${label} button not found.`);
     return false;
-}
-
-function getMediaElement() {
-    return document.querySelector('video, audio');
 }
 
 function readElementLabel(element) {
@@ -358,11 +355,15 @@ async function handleRendererAction(payload = {}) {
 }
 
 navigator.mediaSession.setActionHandler('play', () => {
-    void togglePlayPause();
+    if (!isPlaying()) {
+        void togglePlayPause();
+    }
 });
 
 navigator.mediaSession.setActionHandler('pause', () => {
-    void togglePlayPause();
+    if (isPlaying()) {
+        void togglePlayPause();
+    }
 });
 
 navigator.mediaSession.setActionHandler('previoustrack', () => {

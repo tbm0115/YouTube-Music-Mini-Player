@@ -1,135 +1,126 @@
-# YouTube Music Mini Player
+<p align="center">
+  <img src="YouTube%20Music%20Mini%20Player/assets/music_icon_144x144.png" width="64" height="64" alt="">
+</p>
 
-A lightweight and customizable desktop application for YouTube Music, built using [Electron](https://www.electronjs.org/). The application provides a seamless experience for controlling YouTube Music with system tray integration, media controls, and taskbar features.
+<h1 align="center">YouTube Music Mini Player</h1>
 
----
+<p align="center">
+  Keep YouTube Music in a small, always-on-top window.<br>
+  Show the album cover or watch one of six visualizers respond to the music.
+</p>
 
-## Features
+<p align="center">
+  <a href="#run-locally">Run locally</a> ·
+  <a href="#visualizers">Visualizers</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="#test-and-build">Test and build</a>
+</p>
 
-### **System Tray Integration**
-- **Minimize to Tray**: The app minimizes to the system tray.
-- **Tray Menu**:
-  - Show/Hide the app.
-  - Playback controls: Play/Pause, Next, and Previous track.
-  - Quit the application.
+## Visualizers
 
-### **Media Controls**
-- **Taskbar Thumbnail Toolbar**:
-  - Play/Pause, Next, and Previous buttons directly accessible from the taskbar.
-  - Syncs with the current playback state and updates dynamically.
-- **Windows Media Overlay**:
-  - Supports the native Windows Media Overlay with title, artist, and album information.
+Start playback, then press <kbd>Ctrl</kbd> + <kbd>M</kbd> (<kbd>⌘</kbd> + <kbd>M</kbd> on macOS) or choose **Mini Window** from the tray. Hover over the mini window, select **Visualizer**, and open the dropdown. The player remembers your choice.
 
-### **Now Playing Notifications**
-- Displays notifications when the track changes, including:
-  - Song title.
-  - Artist name.
-  - Album artwork.
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/chladni-plate.png" alt="Golden grains tracing symmetrical curves on a dark square plate"><br>
+      <strong>Chladni Plate</strong><br>
+      Sand gathers where the plate stays still. Higher frequencies draw finer patterns.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/cymatics-dish.png" alt="Blue and violet reflections on ripples in a circular dish"><br>
+      <strong>Cymatics Dish</strong><br>
+      Bass drives rings across the water. Mids and treble shape the petals and smaller ripples.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="docs/images/waveforms.png" alt="White waveform over red and blue mirrored frequency bars"><br>
+      <strong>Waveforms</strong><br>
+      A live waveform runs across mirrored frequency bars.
+    </td>
+    <td align="center" valign="top">
+      <img src="docs/images/kaleidoscope.png" alt="Multicolored spectrum segments arranged in a rotating star"><br>
+      <strong>Kaleidoscope</strong><br>
+      The spectrum folds into a rotating, symmetrical pattern.
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="docs/images/magnetosphere.png" alt="Pink and blue particles orbiting a glowing center"><br>
+      <strong>Magnetosphere</strong><br>
+      Orbiting clouds of light pulse with the bass.
+    </td>
+    <td align="center" valign="top">
+      <img src="docs/images/milkdrop-2.png" alt="Layered pink and cyan trails following a bright waveform"><br>
+      <strong>MilkDrop 2</strong><br>
+      Waves leave glowing trails. Sparks burst on the beat.
+    </td>
+  </tr>
+</table>
 
-### **Dark/Light Theme Adaptive Icons**
-- Automatically updates button icons and tray icons to match the system's current light or dark theme.
+*The first row shows the same moment in a frequency sweep streamed through YouTube Music. The other four screenshots use simulated audio levels.*
 
-### **Playback State Sync**
-- Dynamically updates the app's controls and tooltips to reflect the current playback state (e.g., "Playing" or "Paused").
+<details>
+  <summary>See the visualizer menu</summary>
+  <p><img src="docs/images/visualizer-menu.png" width="560" alt="Mini window with the six visualizer choices open and Cymatics Dish selected"></p>
+</details>
 
----
+<details>
+  <summary>More visualizer screenshots</summary>
+  <p>
+    <a href="https://github.com/user-attachments/assets/6822bdd4-4156-43c1-839a-13e86d22168b"><img src="https://github.com/user-attachments/assets/6822bdd4-4156-43c1-839a-13e86d22168b" width="32%" alt="Waveforms with a strong bass signal"></a>
+    <a href="https://github.com/user-attachments/assets/e9010dcf-8955-43bd-9847-df814acc06ef"><img src="https://github.com/user-attachments/assets/e9010dcf-8955-43bd-9847-df814acc06ef" width="32%" alt="A curved trail of particles in Magnetosphere"></a>
+    <a href="https://github.com/user-attachments/assets/6cd80bea-56e3-4339-a252-2ad8c7b6eb6a"><img src="https://github.com/user-attachments/assets/0d55d104-237b-40a1-8a86-b54abfe28a80" width="32%" alt="Bright pink waveform trails in MilkDrop 2"></a>
+  </p>
+</details>
 
-## Installation
+## Run locally
 
-### Prerequisites
-1. Install [Node.js](https://nodejs.org/) (version 14 or later).
-2. Install [Git](https://git-scm.com/).
+Install [Node.js 20 or later](https://nodejs.org/) and [Git](https://git-scm.com/). Run the npm commands from the **inner** `YouTube Music Mini Player` directory.
 
-### Steps
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/yourusername/youtube-music-mini-player.git
-   cd youtube-music-mini-player
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the app in development mode:
-   ```bash
-   npm start
-   ```
+```sh
+git clone https://github.com/tbm0115/YouTube-Music-Mini-Player.git
+cd "YouTube-Music-Mini-Player/YouTube Music Mini Player"
+npm ci
+npm start
+```
 
----
+The main window opens [YouTube Music](https://music.youtube.com/). Pick a track there, then switch to the mini window. Streaming requires an internet connection.
 
-## Build
+## Controls
 
-To build the app for distribution:
+| To | Use |
+| --- | --- |
+| Switch between the full player and mini window | **Ctrl+M** on Windows or Linux, **⌘+M** on macOS |
+| Play or pause | Hover over the mini window and click the center button |
+| Show the cover again | Select **Album Art** |
+| Move or resize the mini window | Drag the background or resize from an edge. The player saves the position and size. |
+| Hide the player and keep listening | Minimize the main window or click **×** in the mini window |
+| Restore either window | Right-click the tray icon and choose **Show App** or **Mini Window** |
+| Change tracks | Use **Previous** and **Next** in the tray menu or the Windows taskbar preview |
+| Exit completely | Choose **Quit** from the tray menu |
 
-1. Install `electron-builder` (if not already installed):
-   ```bash
-   npm install electron-builder --save-dev
-   ```
-2. Build the app:
-   ```bash
-   npm run build
-   ```
-3. Find the distributable files in the `dist` directory.
+On Windows, the taskbar buttons follow the system theme and show the current playback state. The player also sends the track title, artist and artwork to the system media controls.
 
----
+<details>
+  <summary>Windows screenshots</summary>
+  <p><img src="Window%20Screenshot.PNG" alt="YouTube Music in the full desktop window"></p>
+  <p><img src="Window%20Thumbar%20Screenshot.PNG" alt="Windows taskbar preview with previous, play or pause, and next buttons"></p>
+  <p><img src="System%20Tray%20Menu%20Screenshot.PNG" alt="Playback controls in the system tray menu"></p>
+</details>
 
-## Usage
+## Test and build
 
-- **Run the App**: Double-click the executable after building.
-- **Minimize to Tray**: Press the minimize button on the window.
-- **Tray Menu**:
-  - **Show App**: Reopens the main app window.
-  - **Play/Pause, Next, Previous**: Controls playback.
-  - **Quit**: Exits the app.
+Run these commands from the same app directory.
 
----
-### Key Features in Code
-- **Media Session API**: Used to integrate with Windows Media Overlay.
-- **Electron's Thumbnail Toolbar**: Adds taskbar media controls.
-- **Dynamic Theme Detection**: Updates icons based on light/dark mode.
-
----
+| Command | What it does |
+| --- | --- |
+| `npm test` | Checks audio analysis, visualizer switching, the compact menu and saved selections. Runs offline in Node.js and a hidden Electron window. |
+| `npm run build` | Packages the app for the current platform in `dist/` using electron-builder. |
 
 ## Contributing
 
-Contributions are welcome! Please:
-1. Fork the repository.
-2. Create a new branch:
-   ```bash
-   git checkout -b feature-name
-   ```
-3. Make your changes and commit them:
-   ```bash
-   git commit -m "Description of changes"
-   ```
-4. Push to your branch:
-   ```bash
-   git push origin feature-name
-   ```
-5. Open a pull request.
+To add a visualizer, register it in [the visualizer library](YouTube%20Music%20Mini%20Player/visualizer-library.js) and update the [mini-window test](YouTube%20Music%20Mini%20Player/tests/mini-window.cjs). Run `npm test` before opening a pull request and include a screenshot for visual changes.
 
----
-
-## Future Improvements
-- Add support for custom hotkeys.
-- Implement additional playback features (e.g., shuffle, repeat).
-
----
-
-## Screenshots
-![Window Screenshot](https://github.com/user-attachments/assets/aec1db22-7b3a-4d21-be01-572a5d07b7b0)
-![Window Thumbar Screenshot](https://github.com/user-attachments/assets/a15fb1f7-06fa-4e0f-9817-b4b6d50614e5)
-![System Tray Menu Screenshot](https://github.com/user-attachments/assets/d609439c-77c6-4d60-89a1-cc852e412738)
-![Visualizer Menu](https://github.com/user-attachments/assets/d4cb8953-e0b0-4ef5-b4f2-2f9e83457b16)
-<img width="340" height="259" alt="image" src="https://github.com/user-attachments/assets/0d55d104-237b-40a1-8a86-b54abfe28a80" />
-<img width="340" height="259" alt="image" src="https://github.com/user-attachments/assets/6cd80bea-56e3-4339-a252-2ad8c7b6eb6a" />
-<img width="340" height="259" alt="image" src="https://github.com/user-attachments/assets/6822bdd4-4156-43c1-839a-13e86d22168b" />
-<img width="340" height="259" alt="image" src="https://github.com/user-attachments/assets/e9010dcf-8955-43bd-9847-df814acc06ef" />
-
----
-
-## Acknowledgments
-
-- [Electron](https://www.electronjs.org/) for powering the app.
-- [YouTube Music](https://music.youtube.com/) for being the core platform.
-
+Built with [Electron](https://www.electronjs.org/) and the Web Audio API.

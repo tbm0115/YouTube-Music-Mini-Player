@@ -51,18 +51,11 @@ body {
     transition: opacity 180ms ease, transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
 }
 
-.window-shell:hover .hover-overlay,
-.window-shell:focus-within .hover-overlay,
-.window-shell.menu-open .hover-overlay {
+.window-shell:is(:hover, :has(:focus-visible), .menu-open) .hover-overlay {
     opacity: 1;
 }
 
-.window-shell:hover .control-strip,
-.window-shell:hover .control-button,
-.window-shell:focus-within .control-strip,
-.window-shell:focus-within .control-button,
-.window-shell.menu-open .control-strip,
-.window-shell.menu-open .control-button {
+.window-shell:is(:hover, :has(:focus-visible), .menu-open) :is(.control-strip, .control-button) {
     opacity: 1;
     pointer-events: auto;
 }
@@ -71,6 +64,7 @@ body {
     position: absolute;
     top: 12px;
     left: 12px;
+    max-width: calc(100% - 66px);
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -79,18 +73,20 @@ body {
     -webkit-app-region: no-drag;
 }
 
-.window-shell:hover .top-left-controls,
-.window-shell:focus-within .top-left-controls,
-.window-shell.menu-open .top-left-controls {
+.window-shell:is(:hover, :has(:focus-visible), .menu-open) :is(.top-left-controls, .close-button) {
     transform: translateY(0);
 }
 
 .mode-group,
 .visualizer-picker {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+.visualizer-picker,
+.dropdown-button {
+    min-width: 0;
 }
 
 .pill-button,
@@ -109,6 +105,7 @@ body {
     box-shadow: 0 12px 24px rgba(15, 23, 42, 0.24);
     font: 600 12px/1 "Segoe UI", sans-serif;
     letter-spacing: 0.02em;
+    white-space: nowrap;
     transition: background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
@@ -128,8 +125,14 @@ body {
     gap: 8px;
 }
 
+#visualizer-picker-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .dropdown-chevron {
     display: inline-block;
+    flex-shrink: 0;
     width: 8px;
     height: 8px;
     border-right: 2px solid currentColor;
@@ -137,11 +140,21 @@ body {
     transform: rotate(45deg) translateY(-1px);
 }
 
+.dropdown-button[aria-expanded="true"] .dropdown-chevron {
+    transform: rotate(225deg) translateY(-1px);
+}
+
 .visualizer-menu {
     position: absolute;
-    top: calc(100% + 10px);
+    top: calc(100% + 8px);
     left: 0;
-    min-width: 220px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+    box-sizing: border-box;
+    width: min(480px, 100vw - 24px);
+    max-height: calc(100vh - 66px);
+    overflow-y: auto;
     padding: 8px;
     border-radius: 18px;
     background: rgba(2, 6, 23, 0.94);
@@ -149,7 +162,9 @@ body {
     backdrop-filter: blur(12px);
 }
 
-.visualizer-menu[hidden] {
+.visualizer-picker[hidden],
+.visualizer-menu[hidden],
+.window-shell.menu-open .playback-button {
     display: none;
 }
 
@@ -188,6 +203,43 @@ body {
     font: 400 11px/1.35 "Segoe UI", sans-serif;
 }
 
+@media (max-width: 399px) {
+    .top-left-controls,
+    .mode-group {
+        gap: 6px;
+    }
+
+    .pill-button {
+        padding: 0 8px;
+    }
+}
+
+@media (max-width: 329px) {
+    #visualizer-picker-label {
+        display: none;
+    }
+
+    .dropdown-button {
+        width: 34px;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 419px), (max-height: 359px) {
+    .visualizer-menu {
+        width: min(340px, 100vw - 24px);
+    }
+
+    .visualizer-option {
+        padding: 8px 6px;
+        text-align: center;
+    }
+
+    .visualizer-option-description {
+        display: none;
+    }
+}
+
 .control-button {
     position: absolute;
 }
@@ -210,12 +262,6 @@ body {
     background: rgba(220, 38, 38, 0.92);
 }
 
-.window-shell:hover .close-button,
-.window-shell:focus-within .close-button,
-.window-shell.menu-open .close-button {
-    transform: translateY(0);
-}
-
 .playback-button {
     top: 50%;
     left: 50%;
@@ -233,9 +279,7 @@ body {
     box-shadow: 0 24px 48px rgba(220, 38, 38, 0.28);
 }
 
-.window-shell:hover .playback-button,
-.window-shell:focus-within .playback-button,
-.window-shell.menu-open .playback-button {
+.window-shell:is(:hover, :has(:focus-visible)) .playback-button {
     transform: translate(-50%, -50%) scale(1);
 }
 

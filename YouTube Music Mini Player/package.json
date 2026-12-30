@@ -1,11 +1,11 @@
 {
   "name": "youtube-music-mini-player",
   "version": "1.1.0",
-  "description": "",
+  "description": "A desktop mini player for YouTube Music with tray controls and audio visualizers.",
   "type": "module",
   "main": "main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test && electron tests/mini-window.cjs",
     "start": "electron .",
     "build": "electron-builder"
   },
@@ -27,7 +27,9 @@
     },
     "files": [
       "**/*",
-      "!node_modules/.cache/**/*"
+      "!node_modules/.cache/**/*",
+      "!{bin,dist,obj,tests}/**/*",
+      "!*.njsproj"
     ],
     "win": {
       "target": "nsis",
@@ -35,11 +37,11 @@
     },
     "mac": {
       "target": "dmg",
-      "icon": "music_icon_maskable_512x512.png"
+      "icon": "assets/music_icon_maskable_512x512.png"
     },
     "linux": {
       "target": "AppImage",
-      "icon": "music_icon_maskable_512x512.png"
+      "icon": "assets/music_icon_maskable_512x512.png"
     }
   }
 }

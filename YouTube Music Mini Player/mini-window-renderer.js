@@ -23,7 +23,6 @@ const registry = createVisualizerRegistry();
 const visualizerDefinitions = registry.list();
 
 let playbackState = normalizePlaybackState();
-let visualizerFrame = normalizeVisualizerFrame();
 let currentDisplayMode = getStoredValue(STORAGE_KEYS.displayMode, DISPLAY_MODE_ALBUM_ART);
 let currentVisualizerId = getStoredVisualizerId();
 let artworkImage = null;
@@ -72,24 +71,6 @@ function normalizePlaybackState(state = {}) {
             album: trackDetails.album || '',
             artwork: Array.isArray(trackDetails.artwork) ? trackDetails.artwork : [],
         },
-    };
-}
-
-function normalizeVisualizerFrame(frame = {}) {
-    return {
-        timestamp: Number.isFinite(frame.timestamp) ? frame.timestamp : 0,
-        frequencyData: Array.isArray(frame.frequencyData) && frame.frequencyData.length
-            ? frame.frequencyData
-            : Array(96).fill(0),
-        waveform: Array.isArray(frame.waveform) && frame.waveform.length
-            ? frame.waveform
-            : Array(160).fill(0),
-        energy: Number.isFinite(frame.energy) ? frame.energy : 0,
-        bass: Number.isFinite(frame.bass) ? frame.bass : 0,
-        mid: Number.isFinite(frame.mid) ? frame.mid : 0,
-        treble: Number.isFinite(frame.treble) ? frame.treble : 0,
-        peak: Number.isFinite(frame.peak) ? frame.peak : 0,
-        beat: Number.isFinite(frame.beat) ? frame.beat : 0,
     };
 }
 
@@ -152,6 +133,7 @@ function drawAlbumArt() {
 
 function loadArtwork(nextSource) {
     if (!nextSource) {
+        artworkRequestToken += 1;
         artworkSource = '';
         artworkImage = null;
         if (currentDisplayMode === DISPLAY_MODE_ALBUM_ART) {
@@ -239,6 +221,8 @@ function renderVisualizerMenu() {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'visualizer-option';
+        button.title = definition.description;
+        button.setAttribute('aria-pressed', String(definition.id === currentVisualizerId));
         if (definition.id === currentVisualizerId) {
             button.classList.add('is-selected');
         }
@@ -251,6 +235,7 @@ function renderVisualizerMenu() {
         button.addEventListener('click', () => {
             setVisualizer(definition.id);
             closeVisualizerMenu();
+            visualizerPickerButton.focus();
         });
 
         visualizerMenu.appendChild(button);
@@ -261,15 +246,12 @@ function setVisualizer(visualizerId) {
     currentVisualizerId = visualizerId;
     setStoredValue(STORAGE_KEYS.visualizerId, visualizerId);
     engine.setVisualizer(visualizerId);
-    engine.setFrame(visualizerFrame);
 
     const selectedDefinition = visualizerDefinitions.find((definition) => definition.id === visualizerId);
     visualizerPickerLabel.textContent = selectedDefinition?.label || 'Visualizer';
+    visualizerPickerButton.title = `Choose visualizer (${visualizerPickerLabel.textContent})`;
+    visualizerPickerButton.setAttribute('aria-label', visualizerPickerButton.title);
     renderVisualizerMenu();
-
-    if (currentDisplayMode === DISPLAY_MODE_VISUALIZER) {
-        engine.start();
-    }
 }
 
 function applyDisplayMode(mode) {
@@ -281,10 +263,12 @@ function applyDisplayMode(mode) {
     const isVisualizerMode = currentDisplayMode === DISPLAY_MODE_VISUALIZER;
     albumArtModeButton.classList.toggle('is-active', !isVisualizerMode);
     visualizerModeButton.classList.toggle('is-active', isVisualizerMode);
+    albumArtModeButton.setAttribute('aria-pressed', String(!isVisualizerMode));
+    visualizerModeButton.setAttribute('aria-pressed', String(isVisualizerMode));
     visualizerPickerWrapper.hidden = !isVisualizerMode;
+    window.miniWindow.setVisualizerEnabled(isVisualizerMode);
 
     if (isVisualizerMode) {
-        engine.setFrame(visualizerFrame);
         engine.start();
     } else {
         closeVisualizerMenu();
@@ -299,11 +283,6 @@ function applyPlaybackState(nextState) {
     loadArtwork(playbackState.trackDetails.artwork[0]?.src || '');
 }
 
-function applyVisualizerFrame(frame) {
-    visualizerFrame = normalizeVisualizerFrame(frame);
-    engine.setFrame(visualizerFrame);
-}
-
 async function togglePlayback() {
     playbackButton.disabled = true;
 
@@ -316,7 +295,7 @@ async function togglePlayback() {
     }
 }
 
-function handleDocumentPointerDown(event) {
+function handleOutsideInteraction(event) {
     if (!isVisualizerMenuOpen) {
         return;
     }
@@ -327,14 +306,14 @@ function handleDocumentPointerDown(event) {
 }
 
 function handleDocumentKeydown(event) {
-    if (event.key === 'Escape') {
+    if (isVisualizerMenuOpen && event.key === 'Escape') {
         closeVisualizerMenu();
+        visualizerPickerButton.focus();
     }
 }
 
 async function initialize() {
     resizeCanvas();
-    renderVisualizerMenu();
     setVisualizer(currentVisualizerId);
     applyDisplayMode(currentDisplayMode);
     updatePlaybackButton();
@@ -354,7 +333,8 @@ async function initialize() {
 
     visualizerPickerButton.addEventListener('click', toggleVisualizerMenu);
     window.addEventListener('resize', resizeCanvas);
-    document.addEventListener('pointerdown', handleDocumentPointerDown);
+    document.addEventListener('pointerdown', handleOutsideInteraction);
+    document.addEventListener('focusin', handleOutsideInteraction);
     document.addEventListener('keydown', handleDocumentKeydown);
 
     removePlaybackListener = window.miniWindow.onPlaybackState((state) => {
@@ -362,7 +342,7 @@ async function initialize() {
     });
 
     removeVisualizerFrameListener = window.miniWindow.onVisualizerFrame((frame) => {
-        applyVisualizerFrame(frame);
+        engine.setFrame(frame);
     });
 
     const [initialPlaybackState, initialVisualizerFrame] = await Promise.all([
@@ -371,18 +351,15 @@ async function initialize() {
     ]);
 
     applyPlaybackState(initialPlaybackState);
-    applyVisualizerFrame(initialVisualizerFrame);
-
-    if (currentDisplayMode === DISPLAY_MODE_ALBUM_ART) {
-        drawAlbumArt();
-    }
+    engine.setFrame(initialVisualizerFrame);
 }
 
 window.addEventListener('beforeunload', () => {
     removePlaybackListener?.();
     removeVisualizerFrameListener?.();
     engine.destroy();
-    document.removeEventListener('pointerdown', handleDocumentPointerDown);
+    document.removeEventListener('pointerdown', handleOutsideInteraction);
+    document.removeEventListener('focusin', handleOutsideInteraction);
     document.removeEventListener('keydown', handleDocumentKeydown);
 });
 

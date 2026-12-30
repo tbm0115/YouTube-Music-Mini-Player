@@ -66,22 +66,22 @@ function sampleWaveform(buffer, targetLength) {
     return result;
 }
 
-function averageRange(buffer, startRatio, endRatio) {
-    if (!buffer?.length) {
+function bandLevel(buffer, hzPerBin, lowHz, highHz) {
+    const start = Math.ceil(lowHz / hzPerBin);
+    const end = Math.min(buffer.length, Math.ceil(highHz / hzPerBin));
+    if (start >= end) {
         return 0;
     }
 
-    const startIndex = Math.floor(buffer.length * startRatio);
-    const endIndex = Math.max(startIndex + 1, Math.floor(buffer.length * endRatio));
     let total = 0;
-    let count = 0;
-
-    for (let index = startIndex; index < endIndex && index < buffer.length; index += 1) {
+    let strongest = 0;
+    for (let index = start; index < end; index += 1) {
         total += buffer[index];
-        count += 1;
+        strongest = Math.max(strongest, buffer[index]);
     }
 
-    return count ? (total / count) / 255 : 0;
+    // Keep a narrow tone visible even when the band spans hundreds of bins.
+    return Math.max(total / (end - start), strongest * 0.25) / 255;
 }
 
 function getPeak(buffer) {
@@ -107,6 +107,7 @@ function createAudioAnalyzer(options = {}) {
     const smoothingTimeConstant = options.smoothingTimeConstant ?? DEFAULT_SMOOTHING;
     const frequencyBins = options.frequencyBins ?? DEFAULT_FREQUENCY_BINS;
     const waveformSamples = options.waveformSamples ?? DEFAULT_WAVEFORM_SAMPLES;
+    const mediaSources = new WeakMap();
 
     let audioContext = null;
     let analyserNode = null;
@@ -144,7 +145,7 @@ function createAudioAnalyzer(options = {}) {
 
         if (sourceNode) {
             try {
-                sourceNode.disconnect();
+                sourceNode.disconnect(analyserNode);
             } catch (_error) {
                 // Ignore disconnect errors for stale graphs.
             }
@@ -162,6 +163,9 @@ function createAudioAnalyzer(options = {}) {
 
         frequencyBuffer = null;
         waveformBuffer = null;
+        mediaElement = null;
+        latestFrame = createEmptyFrame({ frequencyBins, waveformSamples });
+        energyBaseline = 0;
         sourceKind = 'none';
         zeroSignalFrameCount = 0;
         lastRawPeak = 0;
@@ -206,9 +210,14 @@ function createAudioAnalyzer(options = {}) {
 
     function tryCreateMediaElementSource(context, element, analyser) {
         try {
-            const mediaElementSource = context.createMediaElementSource(element);
+            // A media element can only have one source. Keep playback independent of the analyzer.
+            let mediaElementSource = mediaSources.get(element);
+            if (!mediaElementSource) {
+                mediaElementSource = context.createMediaElementSource(element);
+                mediaElementSource.connect(context.destination);
+                mediaSources.set(element, mediaElementSource);
+            }
             mediaElementSource.connect(analyser);
-            analyser.connect(context.destination);
             return {
                 sourceNode: mediaElementSource,
                 sourceKind: 'media-element-source',
@@ -268,31 +277,45 @@ function createAudioAnalyzer(options = {}) {
             return true;
         } catch (error) {
             console.error('Unable to connect audio analyzer to media element:', error);
-            mediaElement = null;
             disconnectGraph();
             return false;
         }
     }
 
-    function findMediaElement() {
-        return document.querySelector('video, audio');
+    function getMediaElement() {
+        if (mediaElement?.isConnected && !mediaElement.paused && !mediaElement.ended) {
+            return mediaElement;
+        }
+
+        // A paused video can remain in the page while another element plays.
+        // Keep the last active element as the target for Resume.
+        const elements = document.querySelectorAll('video, audio');
+        for (const element of elements) {
+            if (!element.paused && !element.ended) {
+                return element;
+            }
+        }
+        return mediaElement?.isConnected ? mediaElement : elements[0] || null;
     }
 
     function ensureConnectedMediaElement() {
-        const currentMediaElement = findMediaElement();
+        const currentMediaElement = getMediaElement();
         if (currentMediaElement) {
             connectMediaElement(currentMediaElement);
+        } else if (mediaElement) {
+            disconnectGraph();
         }
     }
 
     function buildLevelsFromFrequencyData(buffer) {
-        const bassRaw = averageRange(buffer, 0, 0.12);
-        const midRaw = averageRange(buffer, 0.12, 0.45);
-        const trebleRaw = averageRange(buffer, 0.45, 1);
+        const hzPerBin = audioContext.sampleRate / analyserNode.fftSize;
+        const bassRaw = bandLevel(buffer, hzPerBin, 20, 250);
+        const midRaw = bandLevel(buffer, hzPerBin, 250, 4000);
+        const trebleRaw = bandLevel(buffer, hzPerBin, 4000, 20000);
         const bass = boostLevel(bassRaw, { gain: 1.5, power: 0.78 });
         const mid = boostLevel(midRaw, { gain: 1.42, power: 0.8 });
         const treble = boostLevel(trebleRaw, { gain: 1.6, power: 0.84 });
-        const peak = boostLevel(getPeak(buffer), { gain: 1.18, power: 0.9 });
+        const peak = boostLevel(lastRawPeak, { gain: 1.18, power: 0.9 });
         const energy = boostLevel(
             (bassRaw * 0.5) + (midRaw * 0.35) + (trebleRaw * 0.15),
             { gain: 1.85, power: 0.76 },
@@ -319,6 +342,12 @@ function createAudioAnalyzer(options = {}) {
             analyserNode.getByteFrequencyData(frequencyBuffer);
             analyserNode.getByteTimeDomainData(waveformBuffer);
             lastRawPeak = getPeak(frequencyBuffer);
+            latestFrame = {
+                timestamp: performance.now(),
+                frequencyData: sampleFrequencyBins(frequencyBuffer, frequencyBins),
+                waveform: sampleWaveform(waveformBuffer, waveformSamples),
+                ...buildLevelsFromFrequencyData(frequencyBuffer),
+            };
 
             if (mediaElement && !mediaElement.paused && sourceKind === 'capture-stream' && lastRawPeak <= 0.0001) {
                 zeroSignalFrameCount += 1;
@@ -328,13 +357,6 @@ function createAudioAnalyzer(options = {}) {
             } else {
                 zeroSignalFrameCount = 0;
             }
-
-            latestFrame = {
-                timestamp: performance.now(),
-                frequencyData: sampleFrequencyBins(frequencyBuffer, frequencyBins),
-                waveform: sampleWaveform(waveformBuffer, waveformSamples),
-                ...buildLevelsFromFrequencyData(frequencyBuffer),
-            };
         }
 
         monitorFrameId = window.requestAnimationFrame(monitor);
@@ -364,6 +386,9 @@ function createAudioAnalyzer(options = {}) {
     }
 
     function stop() {
+        window.removeEventListener('pointerdown', resume);
+        window.removeEventListener('keydown', resume);
+
         if (monitorFrameId) {
             window.cancelAnimationFrame(monitorFrameId);
             monitorFrameId = 0;
@@ -407,6 +432,7 @@ function createAudioAnalyzer(options = {}) {
         start,
         stop,
         resume,
+        getMediaElement,
         getSnapshot,
         getDebugState,
     };

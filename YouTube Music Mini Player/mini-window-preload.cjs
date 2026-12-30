@@ -13,6 +13,9 @@ contextBridge.exposeInMainWorld('miniWindow', {
     getVisualizerFrame: () => {
         return ipcRenderer.invoke('mini-window:get-visualizer-frame');
     },
+    setVisualizerEnabled: (enabled) => {
+        ipcRenderer.send('mini-window:visualizer-enabled', enabled);
+    },
     onPlaybackState: (listener) => {
         const handler = (_event, state) => {
             listener(state);

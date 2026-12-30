@@ -1,3 +1,5 @@
+import { ChladniPlateVisualizer, CymaticsDishVisualizer } from './resonance-visualizers.js';
+
 const TAU = Math.PI * 2;
 const DEFAULT_VISUALIZER_ID = 'waveforms';
 
@@ -262,11 +264,11 @@ class WaveformsVisualizer {
 }
 
 class KaleidoscopeVisualizer {
-    resize(size) {
-        this.size = size;
+    constructor() {
+        this.rotation = 0;
     }
 
-    render({ ctx, size, frame, time }) {
+    render({ ctx, size, frame, time, delta }) {
         const { width, height } = size;
         const radius = Math.min(width, height) * 0.42;
         const slices = 12;
@@ -283,7 +285,9 @@ class KaleidoscopeVisualizer {
 
         ctx.save();
         ctx.translate(width / 2, height / 2);
-        ctx.rotate(time * (0.16 + (frame.energy * 0.28)));
+        // Integrate speed so a change in energy never jumps the angle.
+        this.rotation += delta * (0.16 + frame.energy * 0.28);
+        ctx.rotate(this.rotation);
         ctx.globalCompositeOperation = 'lighter';
 
         for (let slice = 0; slice < slices; slice += 1) {
@@ -327,6 +331,8 @@ class KaleidoscopeVisualizer {
 
 class MagnetosphereVisualizer {
     constructor() {
+        this.cloudRotation = 0;
+        this.particleRotation = 0;
         this.particles = Array.from({ length: 120 }, (_value, index) => ({
             angle: (index / 120) * TAU,
             orbit: 0.2 + ((index % 17) / 20),
@@ -336,15 +342,13 @@ class MagnetosphereVisualizer {
         }));
     }
 
-    resize(size) {
-        this.size = size;
-    }
-
-    render({ ctx, size, frame, time }) {
+    render({ ctx, size, frame, time, delta }) {
         const { width, height } = size;
         const centerX = width / 2;
         const centerY = height / 2;
         const orbitRadius = Math.min(width, height) * 0.34;
+        this.cloudRotation += delta * (0.18 + frame.energy * 0.25);
+        this.particleRotation += delta * (0.38 + frame.energy * 1.8);
 
         ctx.fillStyle = '#030712';
         ctx.fillRect(0, 0, width, height);
@@ -361,7 +365,7 @@ class MagnetosphereVisualizer {
         ctx.globalCompositeOperation = 'lighter';
 
         for (let cloudIndex = 0; cloudIndex < 4; cloudIndex += 1) {
-            const cloudAngle = (time * (0.18 + (frame.energy * 0.25))) + (cloudIndex * (TAU / 4));
+            const cloudAngle = this.cloudRotation + (cloudIndex * (TAU / 4));
             const cloudRadius = orbitRadius * (0.62 + (frame.bass * 0.45));
             const cloudX = Math.cos(cloudAngle) * cloudRadius * 0.55;
             const cloudY = Math.sin(cloudAngle * 1.3) * cloudRadius * 0.3;
@@ -373,7 +377,7 @@ class MagnetosphereVisualizer {
         }
 
         this.particles.forEach((particle, index) => {
-            const spin = time * (0.38 + (frame.energy * 1.8)) + particle.angle;
+            const spin = this.particleRotation + particle.angle;
             const pulse = 0.82 + (frame.beat * 0.6) + (Math.sin(time * particle.drift) * 0.12);
             const depth = 0.45 + (Math.sin(time * particle.drift + particle.depth) * 0.35);
             const perspective = 0.5 + depth;
@@ -531,6 +535,18 @@ function createVisualizerRegistry() {
             label: 'MilkDrop 2',
             description: 'A MilkDrop-inspired feedback preset with layered trails and bursts.',
             create: (context) => new MilkDropVisualizer(context),
+        })
+        .register({
+            id: 'chladni-plate',
+            label: 'Chladni Plate',
+            description: 'Sand settles into patterns on a vibrating square plate.',
+            create: () => new ChladniPlateVisualizer(),
+        })
+        .register({
+            id: 'cymatics-dish',
+            label: 'Cymatics Dish',
+            description: 'Standing waves ripple across a circular pool of water.',
+            create: () => new CymaticsDishVisualizer(),
         });
 }
 

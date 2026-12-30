@@ -41,6 +41,15 @@
     <Content Include="assets\Previous_dark.png" />
     <Content Include="assets\Previous_light.png" />
     <Content Include="main.js" />
+    <Content Include="audio-analyzer.cjs" />
+    <Content Include="mini-window.html" />
+    <Content Include="mini-window.css" />
+    <Content Include="mini-window-preload.cjs" />
+    <Content Include="mini-window-renderer.js" />
+    <Content Include="visualizer-library.js" />
+    <Content Include="resonance-visualizers.js" />
+    <Content Include="tests\audio-analyzer.test.cjs" />
+    <Content Include="tests\mini-window.cjs" />
     <Content Include="assets\music_icon_144x144.png" />
     <Content Include="assets\music_icon_192x192.png" />
     <Content Include="assets\music_icon_48x48.png" />

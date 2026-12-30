@@ -32,6 +32,8 @@ let miniWindow;
 let tray;
 let playbackSyncInterval = null;
 let visualizerSyncInterval = null;
+let visualizerRequestInFlight = false;
+let miniWindowUsesVisualizer = false;
 let hasShownTrayBalloon = false;
 let isMainWindowRendererReady = false;
 let rendererRequestCounter = 0;
@@ -397,7 +399,7 @@ function clearThumbarRefreshTimeouts() {
 }
 
 function scheduleThumbarRefresh() {
-    if (!mainWindow || mainWindow.isDestroyed()) {
+    if (process.platform !== 'win32' || !mainWindow || mainWindow.isDestroyed()) {
         return;
     }
 
@@ -460,7 +462,7 @@ function showMainWindow() {
 }
 
 function startVisualizerFrameSync() {
-    if (visualizerSyncInterval) {
+    if (visualizerSyncInterval || !miniWindowUsesVisualizer || !miniWindow?.isVisible()) {
         return;
     }
 
@@ -523,6 +525,7 @@ async function syncPlaybackState() {
         const result = await requestMainWindowRenderer('getPlaybackState', getPlaybackStateFallback());
         if (!result.ok) {
             console.error('Error syncing playback state:', result.error);
+            return;
         }
         updatePlaybackState(result.data);
     } catch (error) {
@@ -531,19 +534,23 @@ async function syncPlaybackState() {
 }
 
 async function syncVisualizerFrame() {
-    if (!mainWindow || mainWindow.isDestroyed() || !isMainWindowRendererReady) {
+    if (visualizerRequestInFlight || !mainWindow || mainWindow.isDestroyed() || !isMainWindowRendererReady) {
         return;
     }
 
+    visualizerRequestInFlight = true;
     try {
         const result = await requestMainWindowRenderer('getVisualizerFrame', getVisualizerFrameFallback());
         if (!result.ok) {
             console.error('Error syncing visualizer frame:', result.error);
+            return;
         }
         latestVisualizerFrame = normalizeVisualizerFrame(result.data);
         sendVisualizerFrameToMiniWindow();
     } catch (error) {
         console.error('Error syncing visualizer frame:', serializeRendererError(error));
+    } finally {
+        visualizerRequestInFlight = false;
     }
 }
 
@@ -571,6 +578,7 @@ async function executePlaybackAction(action) {
 
         if (!result.ok) {
             console.error(`Error executing playback action "${action}":`, result.error);
+            return false;
         }
 
         updatePlaybackState(result.data?.playbackState || getPlaybackStateFallback());
@@ -764,8 +772,6 @@ function createMiniWindow() {
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
-            sandbox: false,
-            backgroundThrottling: false,
             preload: path.join(__dirname, 'mini-window-preload.cjs'),
         },
     });
@@ -781,6 +787,7 @@ function createMiniWindow() {
 
     miniWindow.on('closed', () => {
         miniWindow = null;
+        miniWindowUsesVisualizer = false;
         stopVisualizerFrameSync();
     });
 
@@ -795,7 +802,7 @@ function createMiniWindow() {
 }
 
 function updateThumbarButtons() {
-    if (!mainWindow || mainWindow.isDestroyed()) {
+    if (process.platform !== 'win32' || !mainWindow || mainWindow.isDestroyed()) {
         return;
     }
 
@@ -861,11 +868,24 @@ ipcMain.on('mini-window:hide', () => {
     hideMiniWindowToTray();
 });
 
+ipcMain.on('mini-window:visualizer-enabled', (event, enabled) => {
+    if (event.sender !== miniWindow?.webContents) {
+        return;
+    }
+
+    miniWindowUsesVisualizer = enabled === true;
+    if (miniWindowUsesVisualizer) {
+        startVisualizerFrameSync();
+    } else {
+        stopVisualizerFrameSync();
+    }
+});
+
 ipcMain.on('ytmmp:renderer-ready', () => {
     isMainWindowRendererReady = true;
     debugLog('renderer-ready');
     void syncPlaybackState();
-    if (miniWindow && !miniWindow.isDestroyed() && miniWindow.isVisible()) {
+    if (miniWindowUsesVisualizer && miniWindow?.isVisible()) {
         void syncVisualizerFrame();
     }
     void runSelfTest();

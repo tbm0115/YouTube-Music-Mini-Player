@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: blob:">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YouTube Music Mini Window</title>
     <link rel="stylesheet" href="./mini-window.css">
@@ -22,11 +23,11 @@
             </div>
 
             <div id="visualizer-picker-wrapper" class="visualizer-picker" hidden>
-                <button id="visualizer-picker-button" class="pill-button dropdown-button" type="button" aria-haspopup="true" aria-expanded="false">
+                <button id="visualizer-picker-button" class="pill-button dropdown-button" type="button" aria-controls="visualizer-menu" aria-expanded="false">
                     <span id="visualizer-picker-label">Waveforms</span>
                     <span class="dropdown-chevron" aria-hidden="true"></span>
                 </button>
-                <div id="visualizer-menu" class="visualizer-menu" hidden></div>
+                <div id="visualizer-menu" class="visualizer-menu" role="group" aria-label="Visualizers" hidden></div>
             </div>
         </div>
 
