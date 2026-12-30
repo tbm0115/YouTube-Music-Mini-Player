@@ -13,8 +13,15 @@
   <a href="#run-locally">Run locally</a> ·
   <a href="#visualizers">Visualizers</a> ·
   <a href="#controls">Controls</a> ·
+  <a href="#windows-download">Download</a> ·
   <a href="#test-and-build">Test and build</a>
 </p>
+
+## Windows download
+
+[Download the Windows installer (64-bit)](https://github.com/tbm0115/YouTube-Music-Mini-Player/releases/latest). This independent desktop client opens YouTube Music when it starts. The installer runs for the current Windows user and launches the player. The tray menu lets you quit the app. To uninstall, use **Settings → Apps → Installed apps**.
+
+**Signing status** — Versions through 1.2.1 are unsigned. The project is preparing to apply to SignPath Foundation for future Windows releases. See the [Code signing policy](CODE_SIGNING.md) and [Privacy policy](PRIVACY.md).
 
 ## Visualizers
 
@@ -128,8 +135,14 @@ Run these commands from the same app directory.
 | `npm test` | Checks audio analysis, visualizer switching, the compact menu and saved selections. Runs offline in Node.js and a hidden Electron window. |
 | `npm run build` | Packages the app for the current platform in `dist/` using electron-builder. |
 
+The [Windows build workflow](.github/workflows/windows.yml) runs tests and packages an unsigned installer by default. See the [SignPath setup guide](signpath/README.md) for the separate signing steps.
+
 ## Contributing
 
 To add a visualizer, register it in [the visualizer library](YouTube%20Music%20Mini%20Player/visualizer-library.js) and update the [mini-window test](YouTube%20Music%20Mini%20Player/tests/mini-window.cjs). Run `npm test` before opening a pull request and include a screenshot for visual changes.
 
 Built with [Electron](https://www.electronjs.org/) and the Web Audio API.
+
+## License
+
+The original project code is available under the [ISC license](LICENSE). Third-party software and artwork retain their respective licenses.

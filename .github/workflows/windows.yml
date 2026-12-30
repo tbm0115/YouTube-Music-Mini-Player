@@ -1,0 +1,197 @@
+name: Windows build and SignPath
+
+on:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Request Foundation signing (requires approval and configuration)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - 'YouTube Music Mini Player/**'
+      - '.github/workflows/windows.yml'
+      - 'signpath/**'
+      - 'LICENSE'
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.info.outputs.version }}
+      player: ${{ steps.player.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the release source and package version
+        id: info
+        shell: pwsh
+        working-directory: YouTube Music Mini Player
+        env:
+          REQUEST_SIGNING: ${{ inputs.sign }}
+        run: |
+          if ($env:REQUEST_SIGNING -eq 'true' -and
+              ($env:GITHUB_REPOSITORY -ne 'tbm0115/YouTube-Music-Mini-Player' -or
+               $env:GITHUB_REF -ne 'refs/heads/main' -or $env:GITHUB_EVENT_NAME -ne 'workflow_dispatch')) {
+            throw 'Only manual runs on the upstream main branch can request signing.'
+          }
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a numeric release version.' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+        working-directory: YouTube Music Mini Player
+      - run: npm test
+        working-directory: YouTube Music Mini Player
+      - name: Package the player with the same product version as NSIS
+        run: npm run build -- --win --x64 --dir --publish never --config.extraMetadata.shortVersionWindows=${{ steps.info.outputs.version }}
+        working-directory: YouTube Music Mini Player
+      - name: Check player metadata
+        shell: pwsh
+        run: |
+          ./signpath/Verify-WindowsFile.ps1 -Kind player -Directory 'YouTube Music Mini Player/dist/win-unpacked' -Version '${{ steps.info.outputs.version }}'
+      - name: Upload only the player executable for the first request
+        id: player
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-player
+          path: YouTube Music Mini Player/dist/win-unpacked/YouTube Music Mini Player.exe
+          if-no-files-found: error
+          retention-days: 3
+      - name: Transfer remaining runtime files without requesting signatures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime
+          path: |
+            YouTube Music Mini Player/dist/win-unpacked/
+            !YouTube Music Mini Player/dist/win-unpacked/YouTube Music Mini Player.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  sign-player:
+    needs: build
+    if: inputs.sign && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'tbm0115/YouTube-Music-Mini-Player'
+    runs-on: windows-2025
+    environment: signpath
+    timeout-minutes: 45
+    steps:
+      - name: Request player signing and wait for human approval
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: player
+          github-artifact-id: ${{ needs.build.outputs.player }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: signed
+          parameters: |
+            version: ${{ toJSON(needs.build.outputs.version) }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-player
+          path: signed/YouTube Music Mini Player.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  installer:
+    needs: [build, sign-player]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      ((!inputs.sign && needs.sign-player.result == 'skipped') ||
+       (inputs.sign && needs.sign-player.result == 'success'))
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      setup: ${{ steps.setup.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+        working-directory: YouTube Music Mini Player
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: runtime
+          path: YouTube Music Mini Player/dist/win-unpacked
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.sign && 'signed-player' || 'unsigned-player' }}
+          path: YouTube Music Mini Player/dist/win-unpacked
+      - name: Verify the player before embedding it
+        shell: pwsh
+        env:
+          SIGNED: ${{ inputs.sign }}
+        run: |
+          ./signpath/Verify-WindowsFile.ps1 -Kind player -Directory 'YouTube Music Mini Player/dist/win-unpacked' -Version '${{ needs.build.outputs.version }}' -Signed:($env:SIGNED -eq 'true')
+      - name: Build NSIS from the verified player
+        working-directory: YouTube Music Mini Player
+        run: npm run build -- --win nsis --x64 --prepackaged dist/win-unpacked --publish never
+      - name: Check installer metadata
+        shell: pwsh
+        run: |
+          ./signpath/Verify-WindowsFile.ps1 -Kind installer -Directory 'YouTube Music Mini Player/dist' -Version '${{ needs.build.outputs.version }}'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: setup
+        with:
+          name: unsigned-installer
+          path: YouTube Music Mini Player/dist/YouTube Music Mini Player Setup ${{ needs.build.outputs.version }}.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  sign-installer:
+    needs: [build, installer]
+    if: inputs.sign && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'tbm0115/YouTube-Music-Mini-Player'
+    runs-on: windows-2025
+    environment: signpath
+    timeout-minutes: 45
+    steps:
+      - name: Request installer signing and wait for human approval
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ needs.installer.outputs.setup }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: signed
+          parameters: |
+            version: ${{ toJSON(needs.build.outputs.version) }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: source
+          sparse-checkout: signpath
+      - name: Verify the final signature and print the release checksum
+        shell: pwsh
+        run: |
+          ./source/signpath/Verify-WindowsFile.ps1 -Kind installer -Directory signed -Version '${{ needs.build.outputs.version }}' -Signed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-installer
+          path: signed/YouTube Music Mini Player Setup ${{ needs.build.outputs.version }}.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

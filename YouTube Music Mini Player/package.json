@@ -31,6 +31,12 @@
       "!{bin,dist,obj,tests}/**/*",
       "!*.njsproj"
     ],
+    "extraResources": [
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ],
     "win": {
       "target": "nsis",
       "icon": "assets/music_icon_maskable_512x512.png"
