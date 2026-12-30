@@ -37,6 +37,11 @@
         <button id="playback-button" class="control-button playback-button" type="button" data-state="paused" aria-label="Play" title="Play">
             <span class="playback-icon" aria-hidden="true"></span>
         </button>
+        <div id="punch-control" class="control-strip punch-control" hidden>
+            <label for="punch-slider">Punch</label>
+            <input id="punch-slider" type="range" min="0" max="160" step="5" value="100">
+            <output id="punch-value" for="punch-slider">100%</output>
+        </div>
     </main>
     <script type="module" src="./mini-window-renderer.js"></script>
 </body>

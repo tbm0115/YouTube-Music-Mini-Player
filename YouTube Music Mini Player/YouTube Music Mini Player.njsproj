@@ -48,6 +48,7 @@
     <Content Include="mini-window-renderer.js" />
     <Content Include="visualizer-library.js" />
     <Content Include="resonance-visualizers.js" />
+    <Content Include="chladni-pulse.js" />
     <Content Include="tests\audio-analyzer.test.cjs" />
     <Content Include="tests\mini-window.cjs" />
     <Content Include="assets\music_icon_144x144.png" />

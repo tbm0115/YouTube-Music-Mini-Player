@@ -1,4 +1,5 @@
 import { ChladniPlateVisualizer, CymaticsDishVisualizer } from './resonance-visualizers.js';
+import { ChladniPulseVisualizer } from './chladni-pulse.js';
 
 const TAU = Math.PI * 2;
 const DEFAULT_VISUALIZER_ID = 'waveforms';
@@ -87,6 +88,7 @@ class CanvasVisualizerEngine {
             dpr: 1,
         };
         this.frame = createEmptyFrame();
+        this.punch = 1;
         this.activeVisualizer = null;
         this.activeVisualizerId = null;
         this.isRunning = false;
@@ -118,6 +120,10 @@ class CanvasVisualizerEngine {
 
     setFrame(frame) {
         this.frame = normalizeFrame(frame);
+    }
+
+    setPunch(value) {
+        this.punch = clamp(value, 0, 1.6);
     }
 
     resize() {
@@ -173,6 +179,7 @@ class CanvasVisualizerEngine {
                 ctx: this.ctx,
                 size: this.size,
                 frame: this.frame,
+                punch: this.punch,
                 time: timestamp / 1000,
                 delta,
             });
@@ -547,6 +554,12 @@ function createVisualizerRegistry() {
             label: 'Cymatics Dish',
             description: 'Standing waves ripple across a circular pool of water.',
             create: () => new CymaticsDishVisualizer(),
+        })
+        .register({
+            id: 'chladni-pulse',
+            label: 'Chladni Pulse',
+            description: 'Melodic accents send glowing waves and sparks across the sand.',
+            create: () => new ChladniPulseVisualizer(),
         });
 }
 

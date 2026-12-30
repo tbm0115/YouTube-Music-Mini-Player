@@ -5,6 +5,7 @@ const DISPLAY_MODE_VISUALIZER = 'visualizer';
 const STORAGE_KEYS = {
     displayMode: 'miniWindowDisplayMode',
     visualizerId: 'miniWindowVisualizerId',
+    punch: 'miniWindowChladniPunch',
 };
 
 const shell = document.querySelector('.window-shell');
@@ -17,6 +18,9 @@ const visualizerPickerWrapper = document.getElementById('visualizer-picker-wrapp
 const visualizerPickerButton = document.getElementById('visualizer-picker-button');
 const visualizerPickerLabel = document.getElementById('visualizer-picker-label');
 const visualizerMenu = document.getElementById('visualizer-menu');
+const punchControl = document.getElementById('punch-control');
+const punchSlider = document.getElementById('punch-slider');
+const punchValue = document.getElementById('punch-value');
 const context = canvas.getContext('2d');
 
 const registry = createVisualizerRegistry();
@@ -242,10 +246,21 @@ function renderVisualizerMenu() {
     });
 }
 
+function updatePunchVisibility() {
+    punchControl.hidden = currentDisplayMode !== DISPLAY_MODE_VISUALIZER || currentVisualizerId !== 'chladni-pulse';
+}
+
+function applyPunch() {
+    punchValue.value = `${punchSlider.value}%`;
+    punchSlider.setAttribute('aria-valuetext', punchValue.value);
+    engine.setPunch(punchSlider.valueAsNumber / 100);
+}
+
 function setVisualizer(visualizerId) {
     currentVisualizerId = visualizerId;
     setStoredValue(STORAGE_KEYS.visualizerId, visualizerId);
     engine.setVisualizer(visualizerId);
+    updatePunchVisibility();
 
     const selectedDefinition = visualizerDefinitions.find((definition) => definition.id === visualizerId);
     visualizerPickerLabel.textContent = selectedDefinition?.label || 'Visualizer';
@@ -266,6 +281,7 @@ function applyDisplayMode(mode) {
     albumArtModeButton.setAttribute('aria-pressed', String(!isVisualizerMode));
     visualizerModeButton.setAttribute('aria-pressed', String(isVisualizerMode));
     visualizerPickerWrapper.hidden = !isVisualizerMode;
+    updatePunchVisibility();
     window.miniWindow.setVisualizerEnabled(isVisualizerMode);
 
     if (isVisualizerMode) {
@@ -314,6 +330,18 @@ function handleDocumentKeydown(event) {
 
 async function initialize() {
     resizeCanvas();
+    const storedPunch = getStoredValue(STORAGE_KEYS.punch, punchSlider.defaultValue);
+    punchSlider.value = storedPunch;
+    // A range input coerces malformed, out-of-range and off-step values.
+    if (punchSlider.value !== storedPunch) {
+        punchSlider.value = punchSlider.defaultValue;
+    }
+    applyPunch();
+    punchSlider.addEventListener('input', () => {
+        applyPunch();
+        setStoredValue(STORAGE_KEYS.punch, punchSlider.value);
+    });
+
     setVisualizer(currentVisualizerId);
     applyDisplayMode(currentDisplayMode);
     updatePlaybackButton();

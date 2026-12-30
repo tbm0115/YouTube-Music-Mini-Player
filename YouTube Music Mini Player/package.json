@@ -1,6 +1,6 @@
 {
   "name": "youtube-music-mini-player",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A desktop mini player for YouTube Music with tray controls and audio visualizers.",
   "type": "module",
   "main": "main.js",

@@ -72,6 +72,12 @@ function plateMode(m, n) {
 }
 
 export class ChladniPlateVisualizer extends ResonanceSurface {
+    static gridSize = GRID;
+
+    static radius({ width, height }) {
+        return Math.min(width, height) * 0.435;
+    }
+
     constructor() {
         super(PLATE_SIZE);
         this.modes = [plateMode(2, 4), plateMode(4, 6), plateMode(2, 8), plateMode(4, 10), plateMode(4, 12)];
@@ -179,7 +185,7 @@ export class ChladniPlateVisualizer extends ResonanceSurface {
     }
 
     render({ ctx, size, frame, delta }) {
-        const radius = Math.min(size.width, size.height) * 0.435;
+        const radius = ChladniPlateVisualizer.radius(size);
         ctx.save();
         drawBackdrop(ctx, size, '#443326');
         ctx.strokeStyle = metalGradient(ctx, radius);

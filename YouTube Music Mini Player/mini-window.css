@@ -77,6 +77,41 @@ body {
     transform: translateY(0);
 }
 
+.punch-control {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 12px;
+    margin: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: min(260px, 100% - 24px);
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    color: #ffffff;
+    font: 600 12px/1 "Segoe UI", sans-serif;
+    -webkit-app-region: no-drag;
+}
+
+#punch-slider {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    height: 24px;
+    cursor: pointer;
+    accent-color: #9ad5ff;
+}
+
+#punch-value {
+    width: 34px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #b9e2ff;
+}
+
 .mode-group,
 .visualizer-picker {
     display: flex;
@@ -164,6 +199,8 @@ body {
 
 .visualizer-picker[hidden],
 .visualizer-menu[hidden],
+.punch-control[hidden],
+.window-shell.menu-open .punch-control,
 .window-shell.menu-open .playback-button {
     display: none;
 }
@@ -176,9 +213,14 @@ body {
     color: #ffffff;
     cursor: pointer;
     text-align: left;
-    padding: 10px 12px;
+    padding: 8px 10px;
     -webkit-app-region: no-drag;
     transition: background-color 160ms ease;
+}
+
+.visualizer-option:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    text-align: center;
 }
 
 .visualizer-option:hover,
@@ -237,6 +279,20 @@ body {
 
     .visualizer-option-description {
         display: none;
+    }
+}
+
+@media (max-height: 210px) {
+    .visualizer-menu {
+        padding: 6px;
+    }
+
+    .visualizer-option {
+        padding: 5px 4px;
+    }
+
+    .visualizer-option-label {
+        line-height: 14px;
     }
 }
 
@@ -328,6 +384,7 @@ body {
 
 .pill-button:focus-visible,
 .control-button:focus-visible,
+#punch-slider:focus-visible,
 .visualizer-option:focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.92);
     outline-offset: 2px;

@@ -6,7 +6,7 @@
 
 <p align="center">
   Keep YouTube Music in a small, always-on-top window.<br>
-  Show the album cover or watch one of six visualizers respond to the music.
+  Show the album cover or watch one of seven visualizers respond to the music.
 </p>
 
 <p align="center">
@@ -21,6 +21,15 @@
 Start playback, then press <kbd>Ctrl</kbd> + <kbd>M</kbd> (<kbd>⌘</kbd> + <kbd>M</kbd> on macOS) or choose **Mini Window** from the tray. Hover over the mini window, select **Visualizer**, and open the dropdown. The player remembers your choice.
 
 <table>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="docs/images/chladni-pulse.png" width="48%" alt="Chladni Pulse with a glowing waveform and colored sparks tracing the sand">
+      <img src="docs/images/chladni-pulse-controls.png" width="48%" alt="Mini window with Chladni Pulse selected and the Punch slider at 100%"><br>
+      <strong>Chladni Pulse</strong><br>
+      The sand follows the overall tone. Voices and lead instruments bring out glowing trails and sparks.<br>
+      Hover to adjust <strong>Punch</strong> from 0% (sand only) to 160%. It starts at 100% and remembers your setting.
+    </td>
+  </tr>
   <tr>
     <td width="50%" align="center" valign="top">
       <img src="docs/images/chladni-plate.png" alt="Golden grains tracing symmetrical curves on a dark square plate"><br>
@@ -59,11 +68,11 @@ Start playback, then press <kbd>Ctrl</kbd> + <kbd>M</kbd> (<kbd>⌘</kbd> + <kbd
   </tr>
 </table>
 
-*The first row shows the same moment in a frequency sweep streamed through YouTube Music. The other four screenshots use simulated audio levels.*
+*Chladni Pulse shows spoken-word playback on YouTube Music and the controls during an instrumental demo. Chladni Plate and Cymatics Dish show the same moment in a streamed frequency sweep. The other four examples use simulated audio levels.*
 
 <details>
   <summary>See the visualizer menu</summary>
-  <p><img src="docs/images/visualizer-menu.png" width="560" alt="Mini window with the six visualizer choices open and Cymatics Dish selected"></p>
+  <p><img src="docs/images/visualizer-menu.png" width="560" alt="Mini window with seven visualizer choices and Chladni Pulse selected"></p>
 </details>
 
 <details>
